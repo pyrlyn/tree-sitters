@@ -8,6 +8,8 @@ rtok's `libs/treesitter-native` build compiles. The result is uploaded as a work
 named `ts-grammars-<YYYY-MM-DD>`. It holds `ts-grammars-<YYYY-MM-DD>.tar.gz` (deterministic tar:
 sorted, mtime 0, uid/gid 0, gzip without name/time) and `ts-grammars-<YYYY-MM-DD>.tar.gz.sha256`.
 
+Documentation: [`docs/Home.md`](docs/Home.md) (an Obsidian vault; the repository root is the vault).
+
 ## Artifact contents
 
 The tarball unpacks to exactly rtok's `libs/treesitter-native/build/vendor`, with no top-level folder:
