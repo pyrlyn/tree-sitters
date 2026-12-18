@@ -1,0 +1,69 @@
+---
+title: Build
+tags:
+  - tree-sitters
+  - guide
+---
+
+# Build
+
+The repository has no build system, no test suite and no linter configuration. The only thing to
+run is [`scripts/build.py`](../scripts/build.py), normally through the `build` workflow.
+
+## Running the workflow
+
+The workflow runs on its schedule. To run it by hand:
+
+```sh
+gh workflow run build -R pyrlyn/tree-sitters
+gh workflow run build -R pyrlyn/tree-sitters -f force=true
+```
+
+Without `force`, a run whose tarball matches the last entry in `history.json` uploads nothing.
+With `force=true` it uploads the artifact and records a new entry anyway. Use it when the last
+artifact has expired (artifacts are kept for 90 days) and the content has not changed since.
+
+Every run that completes the build step commits to the branch it runs on (`main` for the
+schedule), also when it skips the upload, because `history.log` gets the run's log.
+
+## Running locally
+
+Requirements:
+
+- Python 3. The script uses only the standard library.
+- A C compiler available as `cc`, and `git`.
+- Network access to GitHub, for the grammar sources and the license files.
+- A checkout of [rtok](https://github.com/pyrlyn/rtok) with `scripts/grammars.py` and
+  `libs/treesitter-native/grammars.json`.
+- The `tree-sitter` CLI on the path. rtok's fetch step calls it to regenerate `parser.c` for a
+  pinned grammar with an old ABI. The workflow installs the version pinned in rtok's `mise.toml`.
+
+```sh
+python3 scripts/build.py --rtok ../rtok --out dist --history /tmp/history.json --log /tmp/history.log
+```
+
+The result is `dist/ts-grammars-<date>.tar.gz` and `dist/ts-grammars-<date>.tar.gz.sha256`.
+
+> [!warning]
+> With the default `--history` and `--log` the script appends to the tracked `history.json` and
+> `history.log` in the working directory. Those files record workflow runs only: pass other
+> paths, as above, or discard the changes before committing.
+
+> [!note]
+> The script also writes into the rtok checkout: rtok's fetch step fills
+> `libs/treesitter-native/build/vendor` there.
+
+`dist/` is ignored by Git. The temporary `dist-stage/` is removed at the end of a successful run.
+
+## Checking a result
+
+```sh
+(cd dist && shasum -a 256 -c ts-grammars-*.tar.gz.sha256)
+```
+
+To use the tarball in rtok, follow the [README](../README.md#use-in-rtok).
+
+## Dependency updates
+
+Renovate is configured by `renovate.json`, which extends the organization preset. The grammar
+pins are not updated here: they live in rtok.
