@@ -37,7 +37,7 @@ def split_make_deps(text):
     for line in text.replace("\\\n", " ").splitlines():
         # Drop the target ("parser.o:"); a ':' inside a path is escaped as '\:'.
         line = re.sub(r"^(?:[^\s:\\]|\\.)*:", "", line, count=1)
-        for tok in re.findall(r"(?:[^\s\\]|\\.|\$)+", line):
+        for tok in re.findall(r"(?:[^\s\\]|\\.)+", line):
             tok = tok.replace("$$", "$")
             tokens.append(re.sub(r"\\(.)", r"\1", tok))
     return tokens
