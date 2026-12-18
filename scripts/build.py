@@ -10,7 +10,8 @@ dist/ts-grammars-<date>.tar.gz unpacks straight into rtok's libs/treesitter-nati
 Usage: build.py --rtok DIR [--out dist] [--history history.json] [--log history.log] [--force]
 Writes KEY=VALUE lines (name, sha256, outcome, ...) to $GITHUB_OUTPUT when set, and a compact report to $GITHUB_STEP_SUMMARY.
 """
-import argparse, datetime, glob, gzip, hashlib, io, json, os, shutil, subprocess, sys, tarfile, urllib.request
+import argparse, datetime, glob, gzip, hashlib, io, json, os, re, shutil, subprocess, sys, tarfile
+import urllib.error, urllib.request
 
 NOW = datetime.datetime.now(datetime.timezone.utc)
 LINES = []
@@ -25,10 +26,21 @@ def deps(src_files, includes):
     out = subprocess.run(["cc", "-MM", "-w", *[f"-I{i}" for i in includes], *src_files],
                          capture_output=True, text=True, check=True).stdout
     found = set()
-    for tok in out.replace("\\\n", " ").split():
+    for tok in split_make_deps(out):
         if not tok.endswith(":"):
             found.add(os.path.realpath(tok))
     return found
+
+def split_make_deps(text):
+    """Split cc -MM output into tokens, undoing make escaping (\\ space, \\#, \\: and $$)."""
+    tokens = []
+    for line in text.replace("\\\n", " ").splitlines():
+        # Drop the target ("parser.o:"); a ':' inside a path is escaped as '\:'.
+        line = re.sub(r"^(?:[^\s:\\]|\\.)*:", "", line, count=1)
+        for tok in re.findall(r"(?:[^\s\\]|\\.)+", line):
+            tok = tok.replace("$$", "$")
+            tokens.append(re.sub(r"\\(.)", r"\1", tok))
+    return tokens
 
 LICENSE_NAMES = ("LICENSE", "LICENSE.md", "LICENSE.txt", "LICENCE", "COPYING", "COPYING.txt", "LICENSE-MIT")
 
@@ -37,8 +49,10 @@ def license_for(repo, commit):
         try:
             data = urllib.request.urlopen(f"https://raw.githubusercontent.com/{repo}/{commit}/{name}", timeout=60).read()
             return name, data
-        except Exception:
-            continue
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                continue  # this name does not exist at the commit; try the next one
+            raise  # 403/429/5xx: do not silently ship the tarball without the license
     return None, None
 
 def pack(root, dest):
