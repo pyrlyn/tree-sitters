@@ -31,3 +31,7 @@ Map of the documentation for `pyrlyn/tree-sitters`, the prebuilt tree-sitter gra
 - [README](../README.md): artifact contents and use in rtok.
 - [AGENTS.md](../AGENTS.md): rules for working in this repository.
 - [brand/README.md](../brand/README.md): the logo files.
+
+## Review notes
+
+- [[2026-12-27-review-notes]]: findings of the Dec 27 review that are not bugs
