@@ -55,11 +55,46 @@ def license_for(repo, commit):
             raise  # 403/429/5xx: do not silently ship the tarball without the license
     return None, None
 
+def license_dirs(repos):
+    """Folder for each repository's license: its name, or owner-name when repositories share the name."""
+    names = [repo.split("/")[1].lower() for repo in set(repos)]  # some file systems ignore case
+    return {repo: repo.replace("/", "-") if names.count(repo.split("/")[1].lower()) > 1 else repo.split("/")[1]
+            for repo in repos}
+
+def check_out(out, protected):
+    """Stop if deleting `out` or its staging directory would delete one of the protected directories."""
+    for path in (out, out.rstrip("/") + "-stage"):
+        real = os.path.realpath(path)
+        for directory in map(os.path.realpath, protected):
+            if os.path.commonpath([real, directory]) == real:
+                sys.exit(f"error: --out {out}: {real} is deleted before writing and is or contains {directory}")
+
+def read_grammars(path):
+    """(name, source directory) of every line in the grammars.txt that rtok's fetch step writes."""
+    rows = []
+    with open(path) as f:
+        for number, line in enumerate(f, 1):
+            if not line.strip():
+                continue
+            fields = line.rstrip("\n").split("\t")
+            if len(fields) != 2 or not all(fields):
+                sys.exit(f"error: {path}:{number}: expected 'name<TAB>source directory', got {line.rstrip()!r}")
+            rows.append(tuple(fields))
+    return rows
+
+def grammar_sources(name, src):
+    """parser.c and scanner.c of a grammar, those that exist."""
+    srcs = [p for p in (os.path.join(src, "parser.c"), os.path.join(src, "scanner.c")) if os.path.exists(p)]
+    if not srcs:
+        sys.exit(f"error: grammar {name}: neither parser.c nor scanner.c in {src}")
+    return srcs
+
 def pack(root, dest):
     """Deterministic tar.gz of root's contents (no wrapper dir): sorted, mtime 0, uid/gid 0, gzip without name/time."""
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w", format=tarfile.PAX_FORMAT) as tf:
-        for path in sorted(p for p in glob.glob(os.path.join(root, "**"), recursive=True) if os.path.isfile(p)):
+        # os.walk, not glob: glob leaves out names that start with a dot.
+        for path in sorted(os.path.join(d, name) for d, _, names in os.walk(root) for name in names):
             info = tarfile.TarInfo(os.path.relpath(path, root))
             info.size, info.mtime, info.mode = os.path.getsize(path), 0, 0o644
             info.uid = info.gid = 0
@@ -80,6 +115,8 @@ def main():
     a = ap.parse_args()
 
     rtok = os.path.realpath(a.rtok)
+    repository = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    check_out(a.out, [os.getcwd(), repository, rtok])
     mod = os.path.join(rtok, "libs", "treesitter-native")
     vendor = os.path.join(mod, "build", "vendor")
     pins_path = os.path.join(mod, "grammars.json")
@@ -115,10 +152,8 @@ def main():
     keep |= deps([os.path.join(rt, "src", "lib.c")], [os.path.join(rt, "include"), os.path.join(rt, "src")])
     keep |= {os.path.realpath(p) for p in glob.glob(os.path.join(rt, "include", "**", "*.h"), recursive=True)}  # cinterop api.h
     rows = []
-    for line in open(os.path.join(vendor, "grammars.txt")):
-        name, src = line.rstrip("\n").split("\t")
-        srcs = [os.path.join(src, f) for f in ("parser.c", "scanner.c") if os.path.exists(os.path.join(src, f))]
-        keep |= deps(srcs, [src])
+    for name, src in read_grammars(os.path.join(vendor, "grammars.txt")):
+        keep |= deps(grammar_sources(name, src), [src])
         keep |= {os.path.realpath(p) for p in glob.glob(os.path.join(src, "tree_sitter", "*.h"))}
         rows.append((name, os.path.relpath(src, vendor)))
     vendor_real = os.path.realpath(vendor)
@@ -137,8 +172,9 @@ def main():
     log(f"kept {len(keep)} source files for runtime + {len(rows)} grammars")
 
     missing = []
+    dirs = license_dirs([e["repo"] for e in pins["repos"]])
     for e in pins["repos"]:
-        d = e["repo"].split("/")[1]
+        d = dirs[e["repo"]]
         name, data = license_for(e["repo"], e["commit"])
         if data is None:
             missing.append(e["repo"]); log(f"WARNING no license file found for {e['repo']}")

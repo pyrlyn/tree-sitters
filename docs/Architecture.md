@@ -56,7 +56,7 @@ nor committed by the workflow.
 
 `scripts/build.py` works in this order:
 
-1. **Read the pins.** Loads `libs/treesitter-native/grammars.json` from the rtok checkout,
+1. **Read the pins.** Stops if `--out` is unsafe to delete (see [[Modules]]). Loads `libs/treesitter-native/grammars.json` from the rtok checkout,
    records the rtok commit and the SHA-256 of the pin file, and loads the last entry of
    `history.json`.
 2. **Fetch.** Runs rtok's `scripts/grammars.py fetch` in the rtok checkout. That script downloads
@@ -68,13 +68,16 @@ nor committed by the workflow.
 4. **Select files.** Asks the C compiler (`cc -MM`) which files are read when compiling the
    runtime's `lib/src/lib.c` and each grammar's `parser.c` and `scanner.c`. It adds every header
    under the runtime's `lib/include` and each grammar's `src/tree_sitter/*.h`, then drops
-   everything outside the vendor directory, which removes system and toolchain headers.
+   everything outside the vendor directory, which removes system and toolchain headers. A
+   malformed line in `grammars.txt` or a grammar without `parser.c` and `scanner.c` stops the run
+   with the line or the grammar in the message.
 5. **Stage.** Copies the selected files into `<out>-stage` with the vendor layout, copies
    `rtok_ts_table.c`, and rewrites `grammars.txt` so that each source directory is relative to
    `libs/treesitter-native` (`build/vendor/...`).
 6. **Licenses.** For each pinned repository, downloads the license file at the pinned commit
    from `raw.githubusercontent.com`, trying a fixed list of file names, and stores it in the
-   repository's folder. A repository without one is logged with a `WARNING` and the run
+   repository's folder. Repositories with the same name under different owners get
+   `<owner>-<name>` folders, so that no license overwrites another. A repository without one is logged with a `WARNING` and the run
    continues.
 7. **Pack.** Writes `<out>/ts-grammars-<date>.tar.gz` and its `.sha256` file, then removes the
    staging directory. The tar is in PAX format with sorted paths, mtime 0, uid and gid 0, empty
