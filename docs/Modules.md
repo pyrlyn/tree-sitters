@@ -36,11 +36,21 @@ The script takes the run ID from `GITHUB_RUN_ID` and uses `local` when it is not
 
 ## .github/workflows/build.yml
 
-Path: [`.github/workflows/build.yml`](../.github/workflows/build.yml). The only workflow. It
+Path: [`.github/workflows/build.yml`](../.github/workflows/build.yml). It
 schedules the build, provides the rtok checkout and the tree-sitter CLI, uploads the artifact and
 commits the history. See [[Architecture#The workflow]].
 
 The actions it uses, `actions/checkout` and `actions/upload-artifact`, are pinned by commit SHA.
+
+## .github/workflows/tests.yml
+
+Path: [`.github/workflows/tests.yml`](../.github/workflows/tests.yml). Runs the tests of
+`scripts/build.py` on pull requests and `main`. See [[Build#Tests]].
+
+## tests/test_build.py
+
+Path: [`tests/test_build.py`](../tests/test_build.py). Unit tests of the dependency parsing and the
+license download, with the network replaced by fakes.
 
 ## History files
 

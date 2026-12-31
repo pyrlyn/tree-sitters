@@ -7,8 +7,22 @@ tags:
 
 # Build
 
-The repository has no build system, no test suite and no linter configuration. The only thing to
-run is [`scripts/build.py`](../scripts/build.py), normally through the `build` workflow.
+The repository has no build system and no linter configuration. The things to run are
+[`scripts/build.py`](../scripts/build.py), normally through the `build` workflow, and its tests.
+
+## Tests
+
+[`tests/`](../tests) holds the unit tests of the build script. They need Python 3 and a C compiler
+available as `cc`, use only the standard library and do not touch the network:
+
+```sh
+python3 -m unittest discover -s tests -v
+```
+
+The [`tests`](../.github/workflows/tests.yml) workflow runs them on pushes to `main` and once per
+pull request, when it is opened or marked ready for review; it also checks that the workflow files
+match `ci/cue`. Drafts and later pushes start nothing: comment `/ci` on the pull request to test
+its last commit. The tests do not build the archive.
 
 ## Running the workflow
 

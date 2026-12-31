@@ -19,5 +19,5 @@ jobs:
       statuses: write
     uses: pyrlyn/ci/.github/workflows/ci-command.yml@6ef9d2e4bb1b1e1bcd3b33fad962d0de7e29d106
     with:
-      workflows: sonarcloud.yml
+      workflows: tests.yml sonarcloud.yml
 permissions: {}
