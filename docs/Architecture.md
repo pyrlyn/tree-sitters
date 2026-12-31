@@ -7,7 +7,7 @@ tags:
 
 # Architecture
 
-The GitHub Actions workflow [`build`](../.github/workflows/build.yml), runs one Python script,
+The GitHub Actions workflow [`build`](../.github/workflows/build.yml) runs one Python script,
 [`scripts/build.py`](../scripts/build.py). The script drives rtok's own fetch script, prunes the
 result and packs it.
 
