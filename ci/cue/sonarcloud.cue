@@ -5,7 +5,7 @@ import (
 	shared "github.com/pyrlyn/ci/steps"
 )
 
-// The only check of pull requests here; build.yml runs on its own schedule.
+// Runs on pull requests next to tests.yml; build.yml runs on its own schedule.
 // A pull request starts this once, when it is opened or marked ready for review; drafts and later
 // pushes start nothing. Comment `/ci` or `run ci` on the pull request to run it for the last commit
 // (ci-command.yml). GitHub does not count such a run on the pull request, so `manual-result` copies
