@@ -24,7 +24,7 @@ Map of the documentation for `pyrlyn/tree-sitters`, the prebuilt tree-sitter gra
 
 ## Working on it
 
-- [[Build]]: requirements, running the build locally, running the workflow by hand.
+- [[Build]]: tests, requirements, running the build locally, running the workflow by hand.
 
 ## Root files
 

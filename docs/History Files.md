@@ -13,7 +13,8 @@ Two files at the repository root record what the build did. Both are written by
 ## history.json
 
 A JSON array, indented by two spaces, with one object per uploaded artifact, oldest first. A run
-that is skipped as a duplicate adds nothing.
+that is skipped as a duplicate adds nothing. Unchanged content that is uploaded again because the
+last artifact is 60 days old gets its own entry with the same `sha256`.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
@@ -29,8 +30,8 @@ that is skipped as a duplicate adds nothing.
 | `new` | array | Repositories whose commit differs from the previous entry: `{repo, commit, previous}`. `previous` is `null` when the repository was not in the previous entry. |
 | `unchanged` | array | Repositories with the same commit as in the previous entry: `{repo, commit}`. |
 
-The last entry is the reference for the next run: its `sha256` decides whether the new tarball is
-a duplicate, and its `fetched` list is what `new` and `unchanged` are computed against.
+The last entry is the reference for the next run: its `sha256` and `date` decide whether the new
+tarball is skipped as a duplicate, and its `fetched` list is what `new` and `unchanged` are computed against.
 
 `grammar_count` can be larger than the number of repositories in `fetched`, because one
 repository can hold more than one grammar and the runtime repository holds none.
@@ -63,6 +64,7 @@ It is followed by one line per event, each prefixed with a UTC timestamp:
 | `file <name>.tar.gz (<bytes> bytes, <m> grammars)` | The tarball. |
 | `sha256 <sha>` | Its SHA-256. |
 | `artifact name <name>` | The artifact name. |
+| `same content as <name>, uploading again: it is <n> days old` | The content did not change, but the last artifact is close to its expiry. |
 | `outcome: artifact uploaded` or `outcome: skipped as duplicate` | The decision. |
 
 ## Growth

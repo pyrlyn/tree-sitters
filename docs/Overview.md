@@ -24,8 +24,9 @@ published as a GitHub Actions workflow artifact.
   `libs/treesitter-native/build/vendor`. Its contents are listed in the
   [README](../README.md#artifact-contents).
 - The tarball is deterministic: the same input files give the same bytes and the same SHA-256.
-  A run whose tarball has the same SHA-256 as the last recorded one uploads nothing.
-- Artifacts are kept for 90 days.
+  A run whose tarball has the same SHA-256 as the last recorded one uploads nothing while that one
+  is less than 60 days old.
+- Artifacts are kept for 90 days and renewed after 60, so one is always available.
 
 There are no GitHub releases and no packages: the workflow artifact is the only output, together
 with the two history files committed to `main` (see [[History Files]]).

@@ -15,6 +15,9 @@ import urllib.error, urllib.request
 
 NOW = datetime.datetime.now(datetime.timezone.utc)
 LINES = []
+# Artifacts are kept for 90 days (retention-days in ci/cue/build.cue). Unchanged content is uploaded again
+# after this many days, which leaves a month of scheduled runs to get a new one up before the old one expires.
+REFRESH_DAYS = 60
 
 def log(msg):
     line = f"{datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')} {msg}"
@@ -104,6 +107,11 @@ def pack(root, dest):
     with open(dest, "wb") as raw, gzip.GzipFile(filename="", fileobj=raw, mode="wb", mtime=0, compresslevel=9) as gz:
         gz.write(buf.getvalue())
     return hashlib.sha256(open(dest, "rb").read()).hexdigest()
+
+def artifact_age_days(entry, now):
+    """Full days since the artifact of a history entry was uploaded."""
+    uploaded = datetime.datetime.strptime(entry["date"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
+    return (now - uploaded).days
 
 def main():
     ap = argparse.ArgumentParser()
@@ -196,6 +204,9 @@ def main():
     log(f"artifact name {name}")
 
     duplicate = prev is not None and prev.get("sha256") == sha and not a.force
+    if duplicate and artifact_age_days(prev, NOW) >= REFRESH_DAYS:
+        duplicate = False
+        log(f"same content as {prev['name']}, uploading again: it is {artifact_age_days(prev, NOW)} days old")
     outcome = "skipped as duplicate" if duplicate else "artifact uploaded"
     log(f"outcome: {outcome}")
 

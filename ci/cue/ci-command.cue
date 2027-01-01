@@ -4,4 +4,4 @@ import (
 	"github.com/pyrlyn/ci/pipeline"
 )
 
-workflows: "ci-command": pipeline.#CommandWorkflow & {#workflows: "sonarcloud.yml"}
+workflows: "ci-command": pipeline.#CommandWorkflow & {#workflows: "tests.yml sonarcloud.yml"}
