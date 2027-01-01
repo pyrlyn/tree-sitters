@@ -24,6 +24,15 @@ pull request, when it is opened or marked ready for review; it also checks that 
 match `ci/cue`. Drafts and later pushes start nothing: comment `/ci` on the pull request to test
 its last commit. The tests do not build the archive.
 
+The SonarCloud workflow runs the same tests under `coverage` 7.10.6
+([.coveragerc](../.coveragerc)) and passes the report to the scan. To see the same numbers locally:
+
+```sh
+python3 -m pip install coverage==7.10.6
+python3 -m coverage run -m unittest discover -s tests
+python3 -m coverage report --show-missing
+```
+
 ## Running the workflow
 
 The workflow runs on its schedule. To run it by hand:

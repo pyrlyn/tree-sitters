@@ -19,7 +19,7 @@ build.py --rtok DIR [--out dist] [--history history.json] [--log history.log] [-
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `--rtok DIR` | required | Path to an rtok checkout that has `scripts/grammars.py` and `libs/treesitter-native/grammars.json`. |
-| `--out` | `dist` | Output directory for the tarball and its `.sha256`. It is deleted and recreated. `<out>-stage` is used as a temporary directory. |
+| `--out` | `dist` | Output directory for the tarball and its `.sha256`. It is deleted and recreated. `<out>-stage` is used as a temporary directory. The script refuses a value for which either one is, or contains, the working directory, this repository or the rtok checkout. |
 | `--history` | `history.json` | History file to read and append to. |
 | `--log` | `history.log` | Log file to append to. |
 | `--force` | off | Record and upload the result even when its SHA-256 equals a recent last history entry. |
@@ -29,7 +29,11 @@ build.py --rtok DIR [--out dist] [--history history.json] [--log history.log] [-
 | `log(msg)` | Prints a line with a UTC timestamp and keeps it for `history.log`. |
 | `deps(src_files, includes)` | Runs `cc -MM -w` and returns the real paths of every file the compiler reads. |
 | `license_for(repo, commit)` | Downloads the first license file that exists at the commit. Tried names: `LICENSE`, `LICENSE.md`, `LICENSE.txt`, `LICENCE`, `COPYING`, `COPYING.txt`, `LICENSE-MIT`. |
-| `pack(root, dest)` | Writes the deterministic `tar.gz` of a directory's contents and returns its SHA-256. |
+| `license_dirs(repos)` | Folder for each repository's license: its name, or `<owner>-<name>` when several share the name. |
+| `check_out(out, protected)` | Stops when deleting the output or staging directory would delete a protected one. |
+| `read_grammars(path)` | Reads `grammars.txt`, skips blank lines and stops at a malformed one. |
+| `grammar_sources(name, src)` | Returns the grammar's `parser.c` and `scanner.c`; stops when it has neither. |
+| `pack(root, dest)` | Writes the deterministic `tar.gz` of a directory's contents, dot-files included, and returns its SHA-256. |
 | `artifact_age_days(entry, now)` | Full days since the artifact of a history entry was uploaded; from `REFRESH_DAYS` (60) on, `main()` uploads unchanged content again. |
 | `main()` | The pipeline described in [[Architecture#The build script]]. |
 

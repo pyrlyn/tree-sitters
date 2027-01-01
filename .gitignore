@@ -1,6 +1,8 @@
 dist/
 rtok/
 __pycache__/
+.coverage
+coverage.xml
 .obsidian/workspace*.json
 .obsidian/cache
 ci/cue/.deps/

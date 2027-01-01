@@ -67,6 +67,13 @@ It is followed by one line per event, each prefixed with a UTC timestamp:
 | `same content as <name>, uploading again: it is <n> days old` | The content did not change, but the last artifact is close to its expiry. |
 | `outcome: artifact uploaded` or `outcome: skipped as duplicate` | The decision. |
 
+## Growth
+
+The files have no size limit, on purpose. Up to 2026-12-31, 25 runs in 65 days made `history.log`
+212 KB (14 KB compressed), and four uploads made `history.json` 33 KB. At a run every three days that is
+about 1 MB of log a year, which Git stores compressed. A rotation would add code that rewrites the
+record of past builds to save very little. Reconsider it when `history.log` passes 10 MB.
+
 ## Rules
 
 - Do not edit either file by hand and do not reformat `history.json`: the workflow appends to
