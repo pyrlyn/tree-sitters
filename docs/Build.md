@@ -33,9 +33,10 @@ gh workflow run build -R pyrlyn/tree-sitters
 gh workflow run build -R pyrlyn/tree-sitters -f force=true
 ```
 
-Without `force`, a run whose tarball matches the last entry in `history.json` uploads nothing.
-With `force=true` it uploads the artifact and records a new entry anyway. Use it when the last
-artifact has expired (artifacts are kept for 90 days) and the content has not changed since.
+Without `force`, a run whose tarball matches the last entry in `history.json` uploads nothing while
+that entry is less than 60 days old. With `force=true` it uploads the artifact and records a new
+entry anyway. That is not needed to keep an artifact available: artifacts are kept for 90 days and
+the schedule renews them in time. Use it when an artifact was deleted by hand.
 
 Every run that completes the build step commits to the branch it runs on (`main` for the
 schedule), also when it skips the upload, because `history.log` gets the run's log.

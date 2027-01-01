@@ -37,11 +37,11 @@ The newest artifact is first in the API list. Without `gh`, call
 `archive_download_url` with a token (any GitHub token works for a public repo); the zip holds the tarball and
 its `.sha256`.
 
-**Artifacts expire after 90 days.** A new one is uploaded only when the content changes, so after a long
-quiet period run the workflow manually (`gh workflow run build -R pyrlyn/tree-sitters -f force=true`).
+**Artifacts expire after 90 days.** A new one is uploaded when the content changes, and also when the newest
+one is 60 days old, so there is always one to download, also after a long quiet period.
 
 ## History
 
-- `history.json`: one entry per uploaded artifact: date, name, tarball sha256 (used to skip duplicates), rtok commit, grammars.json
+- `history.json`: one entry per uploaded artifact: date, name, tarball sha256 (used to skip recent duplicates), rtok commit, grammars.json
   sha256, and the fetched / new / unchanged grammar lists.
 - `history.log`: the human-readable log of every run, uploaded or skipped.

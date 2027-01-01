@@ -20,7 +20,7 @@ flowchart TD
     Build --> Fetch["rtok/scripts/grammars.py fetch<br/>fills rtok/libs/treesitter-native/build/vendor"]
     Fetch --> Prune["keep only compiled files (cc -MM),<br/>add licenses, table and grammars.txt"]
     Prune --> Pack["deterministic tar.gz + .sha256 in dist/"]
-    Pack --> Same{"same sha256 as the last<br/>history.json entry?"}
+    Pack --> Same{"same sha256 as the last<br/>history.json entry, and<br/>that is under 60 days old?"}
     Same -->|"no, or force"| Upload["upload artifact,<br/>append history.json entry"]
     Same -->|yes| Skip["skip upload"]
     Upload --> Commit["commit history.json and history.log, push"]
@@ -79,9 +79,9 @@ nor committed by the workflow.
 7. **Pack.** Writes `<out>/ts-grammars-<date>.tar.gz` and its `.sha256` file, then removes the
    staging directory. The tar is in PAX format with sorted paths, mtime 0, uid and gid 0, empty
    user and group names and mode 0644; the gzip stream has no file name and mtime 0.
-8. **Decide.** If the SHA-256 equals the one in the last `history.json` entry and `--force` was
-   not given, the outcome is `skipped as duplicate`; otherwise it is `artifact uploaded` and an
-   entry is appended to `history.json`.
+8. **Decide.** If the SHA-256 equals the one in the last `history.json` entry, that entry is less
+   than 60 days old and `--force` was not given, the outcome is `skipped as duplicate`; otherwise it
+   is `artifact uploaded` and an entry is appended to `history.json`.
 9. **Report.** Appends the run to `history.log` in both cases, writes `name`, `sha256`,
    `outcome` and `upload` to `$GITHUB_OUTPUT` and a short report to `$GITHUB_STEP_SUMMARY` when
    those variables are set.
@@ -90,6 +90,11 @@ nor committed by the workflow.
 
 - **Deterministic archive.** Fixed metadata makes the SHA-256 depend on content only. That is
   what lets a run detect that nothing changed and skip the upload.
+- **A fresh artifact at all times.** Artifacts are kept for 90 days. When the newest one is 60 days
+  old (`REFRESH_DAYS` in the script), the next run uploads the same content again under a new name
+  and date. With a run every three days that leaves about ten more attempts before the old one
+  expires, so failed runs do not leave users without an archive. The limit must stay well below
+  `retention-days` in `ci/cue/build.cue`.
 - **Compiler-derived file list.** The set of files is not maintained by hand: it is whatever the
   compiler reads for the sources that rtok's build compiles.
 - **Licenses ship with the sources.** The README gives the reason: MIT and similar licenses

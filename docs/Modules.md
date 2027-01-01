@@ -22,7 +22,7 @@ build.py --rtok DIR [--out dist] [--history history.json] [--log history.log] [-
 | `--out` | `dist` | Output directory for the tarball and its `.sha256`. It is deleted and recreated. `<out>-stage` is used as a temporary directory. |
 | `--history` | `history.json` | History file to read and append to. |
 | `--log` | `history.log` | Log file to append to. |
-| `--force` | off | Record and upload the result even when its SHA-256 equals the last history entry. |
+| `--force` | off | Record and upload the result even when its SHA-256 equals a recent last history entry. |
 
 | Function | Purpose |
 | --- | --- |
@@ -30,6 +30,7 @@ build.py --rtok DIR [--out dist] [--history history.json] [--log history.log] [-
 | `deps(src_files, includes)` | Runs `cc -MM -w` and returns the real paths of every file the compiler reads. |
 | `license_for(repo, commit)` | Downloads the first license file that exists at the commit. Tried names: `LICENSE`, `LICENSE.md`, `LICENSE.txt`, `LICENCE`, `COPYING`, `COPYING.txt`, `LICENSE-MIT`. |
 | `pack(root, dest)` | Writes the deterministic `tar.gz` of a directory's contents and returns its SHA-256. |
+| `artifact_age_days(entry, now)` | Full days since the artifact of a history entry was uploaded; from `REFRESH_DAYS` (60) on, `main()` uploads unchanged content again. |
 | `main()` | The pipeline described in [[Architecture#The build script]]. |
 
 The script takes the run ID from `GITHUB_RUN_ID` and uses `local` when it is not set.
